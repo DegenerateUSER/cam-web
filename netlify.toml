@@ -1,0 +1,15 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+# Auth routes handled by Next.js serverless functions (must come first)
+[[redirects]]
+  from = "/api/auth/*"
+  status = 200
+
+# Stream/camera API calls proxied to go2rtc server
+[[redirects]]
+  from = "/api/*"
+  to = "https://rtc.aacctrust.in/api/:splat"
+  status = 200
+  force = true

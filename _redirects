@@ -1,1 +1,2 @@
-/api/*  https://rtc.aacctrust.in/api/:splat  200!
+# Auth routes are handled by Next.js — do NOT proxy
+# All other /api/* calls go to go2rtc streaming server
