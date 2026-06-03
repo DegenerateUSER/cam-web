@@ -5,6 +5,20 @@
  */
 
 /**
+ * fetch() with a manual timeout — works on all Node.js versions.
+ * @param {string} url
+ * @param {object} options
+ * @param {number} timeoutMs
+ */
+function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { ...options, signal: controller.signal }).finally(() =>
+    clearTimeout(timer)
+  );
+}
+
+/**
  * Fetches approximate geolocation for a given IP address.
  * Uses the free ip-api.com service (no API key required).
  * @param {string} ip
@@ -24,9 +38,11 @@ async function getIpLocation(ip) {
       return { city: "Local Network", region: "", country: "", isp: "" };
     }
 
-    const res = await fetch(`http://ip-api.com/json/${ip}?fields=status,city,regionName,country,isp`, {
-      signal: AbortSignal.timeout(4000), // 4s timeout
-    });
+    const res = await fetchWithTimeout(
+      `http://ip-api.com/json/${ip}?fields=status,city,regionName,country,isp`,
+      {},
+      4000
+    );
 
     if (!res.ok) return null;
 
@@ -88,16 +104,19 @@ async function sendTelegramMessage(message) {
   }
 
   try {
-    const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: message,
-        parse_mode: "HTML",
-      }),
-      signal: AbortSignal.timeout(6000), // 6s timeout
-    });
+    const res = await fetchWithTimeout(
+      `https://api.telegram.org/bot${botToken}/sendMessage`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: message,
+          parse_mode: "HTML",
+        }),
+      },
+      6000
+    );
 
     if (!res.ok) {
       const err = await res.text();
