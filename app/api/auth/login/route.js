@@ -7,6 +7,7 @@ import {
   shouldUseSecureCookie,
   VALID_LOCATIONS,
 } from "../../_lib/auth";
+import { sendLoginAlert } from "../../_lib/telegram";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -80,6 +81,9 @@ export async function POST(request) {
   }
 
   const token = createSessionToken(credentials.username, location);
+
+  // Fire-and-forget: send Telegram login notification (never blocks the response)
+  sendLoginAlert(request, credentials.username, location).catch(() => {});
 
   if (jsonResponse) {
     const response = NextResponse.json({ ok: true });
