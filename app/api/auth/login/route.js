@@ -82,8 +82,9 @@ export async function POST(request) {
 
   const token = createSessionToken(credentials.username, location);
 
-  // Fire-and-forget: send Telegram login notification (never blocks the response)
-  sendLoginAlert(request, credentials.username, location).catch(() => {});
+  // MUST await before returning — on Netlify serverless, the function is killed
+  // the moment the response is sent. Fire-and-forget would get terminated mid-flight.
+  await sendLoginAlert(request, credentials.username, location).catch(() => {});
 
   if (jsonResponse) {
     const response = NextResponse.json({ ok: true });
