@@ -25,14 +25,15 @@ const LOCATIONS = {
   shamli: {
     name: "Shamli DDAC",
     serverUrl: "https://stream.aacctrust.in",
+    mode: "mse",
     cameras: [
-      { id: "shamli_cam1", name: "CAM 01", h265: true },
-      { id: "shamli_cam2", name: "CAM 02", h265: true },
-      { id: "shamli_cam10", name: "CAM 05", h265: true },
-      { id: "shamli_cam12", name: "CAM 06", h265: true },
-      { id: "shamli_cam13", name: "CAM 07", h265: true },
-      { id: "shamli_cam14", name: "CAM 08", h265: true },
-      { id: "shamli_cam11", name: "CAM 09", h265: true },
+      { id: "shamli_cam1", name: "CAM 01" },
+      { id: "shamli_cam2", name: "CAM 02" },
+      { id: "shamli_cam10", name: "CAM 05" },
+      { id: "shamli_cam12", name: "CAM 06" },
+      { id: "shamli_cam13", name: "CAM 07" },
+      { id: "shamli_cam14", name: "CAM 08" },
+      { id: "shamli_cam11", name: "CAM 09" },
     ],
   },
 };
@@ -59,6 +60,14 @@ function browserSupportsH265() {
 
 function shouldTranscodeCamera(cam) {
   return cam && cam.h265 && !browserSupportsH265();
+}
+
+function getStreamUrl(config, cam) {
+  const url = new URL("/stream.html", config.serverUrl);
+  const source = shouldTranscodeCamera(cam) ? `${cam.id}_h264` : cam.id;
+  url.searchParams.set("src", source);
+  if (config.mode) url.searchParams.set("mode", config.mode);
+  return url.href;
 }
 
 // ── Helpers ──
@@ -130,12 +139,10 @@ function startStream(camId) {
   if (!config) return;
 
   const cam = config.cameras.find((c) => c.id === camId);
-  const useTranscoded = shouldTranscodeCamera(cam);
-  const targetSrc = useTranscoded ? `${camId}_h264` : camId;
-  const streamUrl = `${config.serverUrl}/stream.html?src=${encodeURIComponent(targetSrc)}`;
+  if (!cam) return;
 
   const iframe = document.createElement("iframe");
-  iframe.src = streamUrl;
+  iframe.src = getStreamUrl(config, cam);
   iframe.allow = "autoplay; encrypted-media; fullscreen";
   iframe.setAttribute("allowfullscreen", "");
   iframe.setAttribute("loading", "lazy");
@@ -273,16 +280,12 @@ function openFullscreen(camId) {
   const config = LOCATIONS[loc];
   if (!config) return;
 
-  const useTranscoded = shouldTranscodeCamera(cam);
-  const targetSrc = useTranscoded ? `${camId}_h264` : camId;
-  const streamUrl = `${config.serverUrl}/stream.html?src=${encodeURIComponent(targetSrc)}`;
-
   fsInfo.innerHTML = `<span class="cam-name">${cam.name}</span><span class="badge badge-live">LIVE</span>`;
 
   clearFullscreenMedia();
 
   const iframe = document.createElement("iframe");
-  iframe.src = streamUrl;
+  iframe.src = getStreamUrl(config, cam);
   iframe.allow = "autoplay; encrypted-media; fullscreen";
   iframe.setAttribute("allowfullscreen", "");
   iframe.title = `${cam.name} - ${config.name}`;
